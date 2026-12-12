@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 
 from app.database import get_db, init_db
 from app.schemas import NoteIn, NoteOut
@@ -51,11 +51,31 @@ def create_note(note: NoteIn, db: sqlite3.Connection = Depends(get_db)):
     return dict(fetch_note(db, cursor.lastrowid))
 
 
+def escape_like(text: str) -> str:
+    """Make % and _ in a search term match literally instead of acting as wildcards."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 @app.get("/notes", response_model=list[NoteOut], tags=["notes"])
-def list_notes(db: sqlite3.Connection = Depends(get_db)):
-    rows = db.execute(
-        "SELECT id, title, content, created_at FROM notes ORDER BY id"
-    ).fetchall()
+def list_notes(
+    q: str | None = Query(
+        default=None,
+        max_length=100,
+        description="Only return notes whose title or content contains this text",
+    ),
+    limit: int = Query(default=20, ge=1, le=100, description="Maximum number of notes to return"),
+    offset: int = Query(default=0, ge=0, description="Number of notes to skip"),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    sql = "SELECT id, title, content, created_at FROM notes"
+    params: list = []
+    if q:
+        sql += " WHERE title LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\'"
+        pattern = f"%{escape_like(q)}%"
+        params += [pattern, pattern]
+    sql += " ORDER BY id LIMIT ? OFFSET ?"
+    params += [limit, offset]
+    rows = db.execute(sql, params).fetchall()
     return [dict(row) for row in rows]
 
 
