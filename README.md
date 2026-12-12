@@ -9,11 +9,12 @@ A REST API for creating, reading, updating and deleting notes. It's built with *
 ## Features
 
 - Full CRUD for notes (create, list, get one, update, delete)
+- Search by text and pagination on the list endpoint (`?q=`, `?limit=`, `?offset=`)
 - Interactive Swagger documentation at `/docs`, generated automatically from the code
 - Input validation: empty or blank titles are rejected with a clear error message
 - Correct HTTP status codes: `201 Created`, `204 No Content`, `404 Not Found`, `422 Unprocessable Entity`
 - Hand-written SQL with parameterized queries (protects against SQL injection)
-- 15 automated tests, each using its own temporary database
+- 27 automated tests, each using its own temporary database
 - Continuous integration: GitHub Actions runs the tests on every push
 
 ## Tech stack
@@ -36,7 +37,8 @@ notes-api/
 │   └── schemas.py     # Pydantic models (input and output shapes)
 ├── tests/
 │   ├── conftest.py    # Test setup: fresh database for every test
-│   └── test_notes.py  # Endpoint tests
+│   ├── test_notes.py  # Endpoint tests
+│   └── test_search.py # Search and pagination tests
 ├── docs/
 │   ├── openapi.json   # OpenAPI spec (open it in any Swagger tool)
 │   └── swagger.png
@@ -73,12 +75,27 @@ Notes are saved in `notes.db` in the project folder. To use a different file, se
 | Method | Endpoint | Description | Success |
 |--------|----------|-------------|---------|
 | `POST` | `/notes` | Create a note | `201` |
-| `GET` | `/notes` | List all notes | `200` |
+| `GET` | `/notes` | List notes, with optional search and pagination | `200` |
 | `GET` | `/notes/{id}` | Get one note | `200` |
 | `PUT` | `/notes/{id}` | Update a note | `200` |
 | `DELETE` | `/notes/{id}` | Delete a note | `204` |
 
 Requesting a note id that doesn't exist returns `404`. Sending an invalid body returns `422`.
+
+### Search and pagination
+
+`GET /notes` accepts three optional query parameters:
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `q` | none | Only return notes whose title or content contains this text (case-insensitive) |
+| `limit` | `20` | Maximum number of notes to return (1 to 100) |
+| `offset` | `0` | Number of notes to skip |
+
+```bash
+curl "http://127.0.0.1:8000/notes?q=milk"             # notes that mention milk
+curl "http://127.0.0.1:8000/notes?limit=10&offset=10" # the second page of 10
+```
 
 ### Example
 
@@ -134,8 +151,8 @@ pytest
 ```
 
 ```
-...............                                    [100%]
-15 passed
+...........................                        [100%]
+27 passed
 ```
 
 Each test gets its own temporary database, so running the tests never changes your real notes.
