@@ -1,5 +1,7 @@
 # Notes API
 
+[![Tests](https://github.com/NikhilAhir03/notes-api/actions/workflows/tests.yml/badge.svg)](https://github.com/NikhilAhir03/notes-api/actions/workflows/tests.yml)
+
 A REST API for creating, reading, updating and deleting notes. It's built with **FastAPI** and **SQLite**, documented with **Swagger** and tested with **pytest**.
 
 ![Swagger documentation](docs/swagger.png)
@@ -12,6 +14,7 @@ A REST API for creating, reading, updating and deleting notes. It's built with *
 - Correct HTTP status codes: `201 Created`, `204 No Content`, `404 Not Found`, `422 Unprocessable Entity`
 - Hand-written SQL with parameterized queries (protects against SQL injection)
 - 15 automated tests, each using its own temporary database
+- Continuous integration: GitHub Actions runs the tests on every push
 
 ## Tech stack
 
@@ -37,6 +40,8 @@ notes-api/
 ├── docs/
 │   ├── openapi.json   # OpenAPI spec (open it in any Swagger tool)
 │   └── swagger.png
+├── .github/workflows/
+│   └── tests.yml      # Runs the tests on every push (GitHub Actions)
 ├── requirements.txt
 └── pytest.ini
 ```
